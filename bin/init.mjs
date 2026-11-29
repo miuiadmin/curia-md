@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * create-curia —— Curia 2.6 文档工作区生成器。
+ * create-curia —— Curia 2.7 文档工作区生成器。
  *
  * 定位（红线，见 ../README.md）：生成器，不是运行时。只做三件事：
  *   - 复制包内 template/ 载荷（逐项；桥树留给桥步）；
@@ -41,6 +41,9 @@ const BRIDGES = [
   { path: '.codex/skills', target: '../.agents/skills' },
 ];
 
+/** 项目自管件：采用后预期会按项目定制，升级比对时单列提示，切勿整份覆盖。 */
+const PROJECT_OWNED = new Set(['AGENTS.md', 'docs/README.md', '.agents/GLOSSARY.md']);
+
 /* ------------------------------------------------------------------ 输出 */
 
 const log = (msg) => console.log(msg);
@@ -52,18 +55,18 @@ const die = (msg, code = 2) => {
 };
 
 function usage() {
-  console.log(`create-curia —— 把 Curia 2.6 文档工作区生成到你的仓库（生成器，不是运行时）。
+  console.log(`create-curia —— 把 Curia 2.7 文档工作区生成到你的仓库（生成器，不是运行时）。
 
 用法：
-  node bin/init.mjs [--dir <目标目录>] [--defaults] [--print-merge]
+  node bin/init.mjs [--dir <目标目录>] [--defaults] [--print-merge] [--diff]
 
   --dir <path>    生成目标目录（默认当前工作目录）
   --defaults      兼容保留：init 无提问，等价默认行为
-  --print-merge   只打印「并入宿主既有 AGENTS.md 的三节」原文，不做任何写操作
-  --diff          只比对目标仓与本周长版本的载荷差异（升级用），不做任何写操作
+  --print-merge   只打印「并入宿主既有 AGENTS.md 的骨架节（含本地追加）」原文，不做任何写操作
+  --diff          只比对目标仓与本版本的载荷差异（区分上游规范件与项目自管件），不做任何写操作
   -h, --help      显示本帮助
 
-初次引用、迁移存量文档树、升级与卸载的完整步骤见 ADOPTION.md。
+初次引用、迁移存量文档树、升级（含 2.2–2.6 → 2.7 指南）与卸载的完整步骤见 ADOPTION.md。
 
 退出码：0 载荷落地且三条桥全部接上；1 复制失败（I/O、落点出仓、落点在别的 git 仓）；2 用法与守卫；3 桥未接上。`);
 }
@@ -141,7 +144,7 @@ function isMain() {
 /* ------------------------------------------------------------------ 主流程 */
 
 function run(opts) {
-  log('create-curia：把 Curia 2.6 文档工作区生成到你的仓库（生成器，不是运行时）');
+  log('create-curia：把 Curia 2.7 文档工作区生成到你的仓库（生成器，不是运行时）');
   if (opts.defaults) log('--defaults：直通（init 无提问，参数为兼容保留）');
 
   /* 1) 先验证载荷完整性，再碰目标目录 */
@@ -371,10 +374,10 @@ function run(opts) {
 
   // (a) 宿主已有 AGENTS.md：规则集没进去，这是最常见也最容易「装了一半」的形态
   if (hostAgentsConflict) {
-    console.log(`  ${step++}. **宿主的 AGENTS.md 被保留了，9 条通用规则没有装上**——这是「装了一半」的主要来源，必须手工并入，不要跳过：`);
-    console.log(`       - 取原文：\`${pkgInit} --print-merge\`（只打印、不写盘；内容取自 template/AGENTS.md，不在 init 里存第二份）`);
-    console.log('       - 把那三节（通用规则 / 桥 / 结构速览）并进宿主 AGENTS.md：放在宿主自己的规则之后，或在开头加一行指向；**不要整份覆盖**，宿主原有规则要保住。');
-    console.log('       - 核对：在宿主 AGENTS.md 里搜「一事实一归属」——搜不到就是没装上。');
+    console.log(`  ${step++}. **宿主的 AGENTS.md 被保留了，Curia 通用规则没有装上**——这是「装了一半」的主要来源，必须手工并入，不要跳过：`);
+    console.log(`       - 取原文：\`${pkgInit} --print-merge\`（只打印、不写盘；内容取自 template/AGENTS.md，含「本地追加」槽位）`);
+    console.log('       - 把打印出的骨架节并进宿主 AGENTS.md，项目原有规则收进「本地追加」节或保留在原位；**切勿整份覆盖**。');
+    console.log('       - 核对：在宿主 AGENTS.md 里搜「一事实一归属」或 `.agents/README.md`——搜不到就是没装上。');
     console.log('       - 并入后重跑 init 仍会列出「AGENTS.md 已存在且内容不同」，属预期，不是没生效。');
   }
 
@@ -398,42 +401,40 @@ function run(opts) {
     console.log(`  ${step++}. 读 \`.agents/README.md\`（规范全文）与 \`AGENTS.md\`，把 AGENTS.md 里的项目名占位换成本项目的名字。`);
   }
   console.log(`  ${step++}. 装完必须核一遍（三项都要过）：`);
-  console.log('       - 退出码 `0` 且汇总行「未接上 0」——判据是这两项，不是「新建 21」这种数字；');
-  console.log('       - `ls -l CLAUDE.md .claude/skills .codex/skills` 三条都在，且 `ls .claude/skills` 能列出 write-doc / write-note / prose-standard 三个技能目录；');
-  console.log('       - 在目标仓根跑 `node .agents/tools/check-docs.mjs --strict`，退出码 `0`（纯载荷树是「检查 12 篇 / 告警 0 条」）。');
-  console.log(`  ${step++}. 装完体检（只读，不是门禁）：\`node .agents/tools/check-docs.mjs --health\`——报告载荷清点、三条桥、AGENTS.md 合并态与 docs 标准覆盖；不写文件，正常退出码 \`0\`。`);
-  console.log(`  ${step++}. 建档：按 \`.agents/README.md\` 的「规范格式（骨架）」节手抄骨架，落 3 行头块；模块的总体设计固定为 \`plans/<模块>/design.md\`（\`Type: spec\` + \`Version:\`）；跨模块/全项目的设计标准放 \`docs/<主题>.md\`（\`Type: standard\` + \`Version:\` + \`Status:\`）。`);
-  console.log(`  ${step++}. 已有 \`docs/\` 存量文档：\`node .agents/tools/check-docs.mjs --suggest-standards\` 列出标准候选与建议头块（只读启发式，人工确认后再补 \`Type: standard\`；\`Version\` 与 \`Updated\` 按实情填，不照搬建议值）。`);
-  console.log(`  ${step++}. 要提交拦截（可选）：钩子归采用方，两档样例（最小档读工作树 / 对拍档判暂存区快照）抄 \`.agents/README.md\`「配套脚本规格」的现成块，装完提交一份坏文档验证它真被拦下；另可跑 \`node .agents/tools/check-docs.mjs --selftest\` 验证检查器自身没变哑。`);
-  console.log('  之后一切修改都是你的（fork-and-own）：本工具只有 init，没有 upgrade / check 驻留子命令。');
+  console.log('       - 退出码 `0` 且汇总行「未接上 0」——判据是这两项，不是「新建 N」这种数字；');
+  console.log('       - `ls -l CLAUDE.md .claude/skills .codex/skills` 三条都在，且 `ls .claude/skills` 能列出 write-doc / write-note 技能目录；');
+  console.log('       - 在目标仓根跑 `node .agents/tools/check-docs.mjs --strict`，退出码 `0`（纯载荷树是「检查 10 篇 / 告警 0 条」）。');
+  console.log(`  ${step++}. 装完体检（只读，不是门禁）：\`node .agents/tools/check-docs.mjs --health\`——报告上游载荷、三条桥、AGENTS.md 体积与占位符、生命周期脉搏与影子目录；不写文件，正常退出码 \`0\`。`);
+  console.log(`  ${step++}. 建档起步：先用 4+1 核心即可——\`plans/\`（spec/plan）、\`research/\`（survey/evidence）、\`notes/\`（决策因果）、\`skills/\`（Agent 技能）与 \`docs/\`（外部事实、独立运维手册与可选 standard）；查某篇文档的全仓入链用 \`node .agents/tools/check-docs.mjs --links-to <文件>\`。`);
+  console.log(`  ${step++}. 要提交拦截（可选）：钩子归采用方，两档样例（最小档 / 轻量暂存区对拍档）抄 \`.agents/README.md\`「配套脚本规格」的现成块，装完提交一份坏文档验证它真被拦下。`);
+  console.log('  之后一切修改都是你的（fork-and-own）：本工具只有 init，没有 upgrade / check 驻留子命令；升级流程见 ADOPTION.md。');
 }
 
-/** 打印「并入宿主既有 AGENTS.md 的三节」原文：运行时从 template/AGENTS.md 截取，避免在 init 里再存一份副本（第二承载点）。 */
+/** 打印「并入宿主既有 AGENTS.md 的骨架节（含本地追加）」原文：运行时从 template/AGENTS.md 截取，不在 init 里存第二份。 */
 function printMerge() {
   const src = readFileSync(join(TEMPLATE_DIR, 'AGENTS.md'), 'utf8').replace(/\r\n?/g, '\n');
-  const want = ['## 通用规则', '## 桥', '## 结构速览'];
+  const want = ['## 通用规则', '## 本地追加', '## 桥', '## 结构速览'];
   const idx = want.map((h) => src.indexOf(h));
   const missing = want.filter((h, i) => idx[i] === -1);
   if (missing.length) die(`模板 AGENTS.md 缺少小节：${missing.join('、')}——包可能不完整，先核对 template/AGENTS.md`);
-  const start = Math.min(...idx);
   const blocks = want.map((h, i) => {
     const from = idx[i];
     const nextIdx = want.map((x, j) => idx[j]).filter((v) => v > from).sort((a, b) => a - b)[0];
     return src.slice(from, nextIdx === undefined ? src.length : nextIdx).trimEnd();
   });
-  console.log(`# 以下三节并入宿主既有 AGENTS.md（勿整份覆盖；顺序按 \`通用规则\` → \`桥\` → \`结构速览\`，放在\n# 宿主自己的规则之后、或在开头加一行指向本节，二选一）；原文取自 template/AGENTS.md。`);
+  console.log('# 以下骨架节并入宿主既有 AGENTS.md（切勿整份覆盖；顺序按 `通用规则` → `本地追加` → `桥` → `结构速览`，\n# 项目原有红线与规则收进「本地追加」节或保留在原位）；原文取自 template/AGENTS.md。');
   console.log('');
   console.log(blocks.join('\n\n'));
   console.log('');
-  console.log('# 并入后核对：在宿主的 AGENTS.md 里搜「一事实一归属」（规则第 1 条）——搜不到就是没装上。');
+  console.log('# 并入后核对：把「结构速览」里的 `<你的项目>` 换成真实项目名，并跑 `node .agents/tools/check-docs.mjs --health` 确认无占位符残留。');
 }
 
-/** 升级用：只读比对目标仓与本周长版本的载荷差异，不做任何写操作。 */
+/** 升级用：只读比对目标仓与本版本的载荷差异（区分上游规范件与项目自管件），不做任何写操作。 */
 function reportDiff(targetRaw) {
   const target = resolve(targetRaw ?? process.cwd());
   if (!existsSync(target) || !statSync(target).isDirectory()) die(`目标不是已存在的目录：${target}`);
   const entries = walkTemplate(TEMPLATE_DIR).filter((e) => e.kind === 'file' || e.kind === 'symlink');
-  const rows = { missing: [], same: [], changed: [] };
+  const rows = { missing: [], same: [], upstreamChanged: [], projectChanged: [] };
   for (const e of entries) {
     const dst = join(target, e.rel);
     if (!lstatExists(dst)) { rows.missing.push(e.rel); continue; }
@@ -443,9 +444,10 @@ function reportDiff(targetRaw) {
         ? (lstatSync(dst).isSymbolicLink() && readlinkSync(dst) === readlinkSync(e.abs))
         : (!lstatSync(dst).isSymbolicLink() && Buffer.compare(readFileSync(e.abs), readFileSync(dst)) === 0);
     } catch { same = false; }
-    (same ? rows.same : rows.changed).push(e.rel);
+    if (same) rows.same.push(e.rel);
+    else if (PROJECT_OWNED.has(e.rel)) rows.projectChanged.push(e.rel);
+    else rows.upstreamChanged.push(e.rel);
   }
-  // 本地独有：目标 .agents/ 下有、载荷里没有的文件（你自己的文档与技能，升级时一律不动）
   const payloadSet = new Set(entries.map((e) => e.rel));
   const localOnly = [];
   const walkLocal = (rel) => {
@@ -459,21 +461,30 @@ function reportDiff(targetRaw) {
   };
   walkLocal('.agents');
 
+  const changedTotal = rows.upstreamChanged.length + rows.projectChanged.length;
   console.log(`升级比对：${target}`);
-  console.log(`  本周长版本 ${PKG_VERSION}：载荷 ${entries.length} 件 → 未安装 ${rows.missing.length}、已一致 ${rows.same.length}、上游已变 ${rows.changed.length}；本地独有 ${localOnly.length}`);
-  if (rows.changed.length) {
-    console.log('\n以下文件与本周长版本不一致——**重跑 init 不会覆盖它们**，需你逐件判断是「采纳上游」还是「保留本地改」：');
-    for (const p of rows.changed) console.log(`  ~ ${p}`);
+  console.log(`  本版本 ${PKG_VERSION}：载荷 ${entries.length} 件 → 未安装 ${rows.missing.length}、已一致 ${rows.same.length}、上游规范件已变 ${rows.upstreamChanged.length}、项目自管件有变 ${rows.projectChanged.length}；本地独有 ${localOnly.length}`);
+  if (rows.upstreamChanged.length) {
+    console.log('\n【上游规范件已变】重跑 init 不会覆盖；升级时通常采纳上游（若有本地补丁先检查是否已被新版原生解决）：');
+    for (const p of rows.upstreamChanged) console.log(`  ~ ${p}`);
+  }
+  if (rows.projectChanged.length) {
+    console.log('\n【项目自管件有变】预期与上游不同——升级时切勿整份覆盖！只手工比对并入需要的条目：');
+    for (const p of rows.projectChanged) console.log(`  ! ${p}`);
   }
   if (rows.missing.length) {
-    console.log('\n以下文件在你仓里不存在——重跑 init 会补上（桥见下，由桥步处理）：');
+    console.log('\n【未安装】在你仓里不存在——重跑 init 会补上（桥由桥步处理）：');
     for (const p of rows.missing) console.log(`  + ${p}`);
   }
+  if (localOnly.includes('.agents/skills/prose-standard/SKILL.md')) {
+    console.log('\n提示：检测到旧版 `.agents/skills/prose-standard/SKILL.md`——2.7 已将其要点并入 `write-doc` 与规范正文，可安全删除或保留。');
+  }
   if (localOnly.length) {
-    console.log(`\n本地独有 ${localOnly.length} 件（你自己的文档与技能，升级不触碰，只列前 10 条）：`);
+    console.log(`\n本地独有 ${localOnly.length} 件（项目自有文档、术语表与技能，升级不触碰，只列前 10 条）：`);
     for (const p of localOnly.slice(0, 10)) console.log(`  · ${p}`);
   }
-  console.log('\n升级做法：逐件决定 → 重跑 init 补齐新增件 → 再跑一次 --diff 复核。全过程不自动覆盖你的改动。');
+  if (!changedTotal && !rows.missing.length) console.log('\n载荷已全部与本版本一致。');
+  else console.log('\n升级做法：先读 ADOPTION.md「三、升级」→ 仅更新需要采纳的上游规范件、保护项目自管件 → 跑 `check-docs.mjs --strict` 与 `--health` 复核。');
 }
 
 function main() {

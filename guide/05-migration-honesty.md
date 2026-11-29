@@ -135,3 +135,10 @@
 - 双戳机检对未盖戳的 design.md 零新约束——升级前后 `--strict` 输出应当一致；不一致即机检 bug，报 issue 而不是改文档凑绿。
 - `--selftest` 不读写活树、不依赖 git——它在无 git 目录同样可跑；若在某 Node 小版本上子进程 spawn 受限，属环境面，记录宿主形态，不削腿凑过。
 - 快照钩子样例的「未跟踪链接目标视为断链」对迁移中的仓是行为收紧：正在分批搬迁的文档树若引用尚未搬入的目标，装对拍档钩子会拦——先搬目标再装钩子，或先用最小档、搬完再切对拍档。迁移期建议最小档，稳态建议对拍档。
+
+## 2.7 的迁移诚实
+
+- **破坏性删除清单（明示）**：`--suggest-standards` 与检查器内置 `--selftest` 已移除（回归测试移至母仓 `test/check-docs.test.mjs`）；组 1 节级双戳门禁已移除（已有盖戳文本保持合法不报错，不再阻断）。若采用方 CI 或脚本里调用过 `--suggest-standards` 或 `--selftest`，升级前需一并删去对应调用。
+- **行为收紧清单（明示）**：① 相对链接 `realpath` 逃出本仓根会从旧版假绿变为组 3 报错（跨仓引用应改行内代码或外部 URL）；② 在 monorepo 外层根直接跑子包内的 `.agents/tools/check-docs.mjs` 默认调用会从旧版误扫外层根变为退出码 2（需先 `cd` 进子包根）；③ 锚文本写明「总规格 / Curia 规范 / 规范全文」却解析到 `.agents/` 下子目录 `README.md` 会报组 3。
+- **向后兼容与零迁移承诺**：10 类文档名、笔记目录布局、`docs/` `standard` 与模块 `design.md` 全部向后兼容；已有 `.agents/GLOSSARY.md` 与 `.agents/skills/prose-standard/` 不报错也不强制删除。
+- **升级红线**：`AGENTS.md`、`docs/README.md` 与 `.agents/GLOSSARY.md` 属项目自管件，`init --diff` 已单列告警，升级严禁整份覆盖；未用到新能力且无痛点的仓按「何时不要升级」原则可不追更。

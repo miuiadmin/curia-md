@@ -18,6 +18,8 @@ Curia 2.7 回答一个问题：一个项目怎么管理自己的文档，才能�
 
 宿主根 `AGENTS.md` 完全归项目自管——Curia 只在开头占一个 3 行引入块（通过 `init --print-merge` 获取），把「规范入口、定家、写文档/记笔记技能、读前看状态、自检命令」放进热路径，其余全部细则归本文件单一真源。
 
+子目录如需更细规则，放该目录的 `AGENTS.md`（只能追加约束，不得放宽根文件）。
+
 三条桥符号链接（`CLAUDE.md` → `AGENTS.md`、`.claude/skills` → `../.agents/skills`、`.codex/skills` → `../.agents/skills`）让不同 CLI 读到同一份规则与技能；桥缺失时（被占用的路径先备份移开）重建命令为：
 
 ```bash

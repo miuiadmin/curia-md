@@ -263,3 +263,8 @@ test('init 桥占用退出 3 与仓外符号链接安全拦截', () => {
     rmSync(outside, { recursive: true, force: true });
   }
 });
+
+test('规范 README 载有「子目录 AGENTS.md 只能追加约束」规则（压骨架时不得丢）', () => {
+  const spec = readFileSync(join(TEMPLATE, '.agents', 'README.md'), 'utf8');
+  assert.match(spec, /子目录如需更细规则，放该目录的 `AGENTS\.md`（只能追加约束，不得放宽根文件）。/);
+});

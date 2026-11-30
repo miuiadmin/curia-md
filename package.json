@@ -1,6 +1,6 @@
 {
   "name": "create-curia",
-  "version": "2.7.1",
+  "version": "2.7.2",
   "private": true,
   "description": "Scaffold a Curia 2.7 documentation workspace into any repository.",
   "keywords": [

@@ -134,7 +134,7 @@ Version: 1.2.0
 ```bash
 node .agents/tools/check-docs.mjs                      # report mode: list findings, do not fail
 node .agents/tools/check-docs.mjs --strict             # strict mode: fail on any finding
-node .agents/tools/check-docs.mjs --health             # read-only health: payload, bridges, AGENTS.md merge state, docs coverage
+node .agents/tools/check-docs.mjs --health             # read-only health/rot radar: upstream payload, bridges, AGENTS.md state/size/placeholders, lifecycle & shadow dirs
 node .agents/tools/check-docs.mjs --links-to <file>    # read-only link graph: incoming and outgoing relative links for a target file
 ```
 
@@ -212,7 +212,7 @@ A direct copy also only works from a source tree: the payload inside a `npm pack
 First, check the exit code and the summary line. In an empty repository the summary line should be:
 
 ```text
-Done: target <path> — created 21, already identical 0, preserved 0; bridges 3: created 3, already in place 0, not connected 0
+Done: create-curia 2.7.3 → <path> — created 19, already identical 0, preserved 0; bridges 3: created 3, already in place 0, not connected 0
 ```
 
 Exit codes:
@@ -226,7 +226,7 @@ Exit codes:
 
 **The criteria are exit code `0` and "not connected 0"**; the "created / already identical / preserved" numbers vary with the host's shape (in a repository with existing content, "created" will not be 19 and "preserved" will not be 0), so do not compare them literally.
 
-When wiring `init` into CI: if all three bridge paths are free, the exit code is `0` and the pipeline proceeds; if a bridge path in the host is occupied, it returns `3` and the pipeline turns red — clear the obstruction first, per "Adopting into an existing repository". Note that exit code `0` answers "no copy failed and all three bridges connected" — "preserved N items" does not change it; when the host's existing `AGENTS.md` is preserved, the 9 general rules were not installed, as described in the next section.
+When wiring `init` into CI: if all three bridge paths are free, the exit code is `0` and the pipeline proceeds; if a bridge path in the host is occupied, it returns `3` and the pipeline turns red — clear the obstruction first, per "Adopting into an existing repository". Note that exit code `0` answers "no copy failed and all three bridges connected" — "preserved N items" does not change it; when the host's existing `AGENTS.md` is preserved, the 3-line Curia intro block has not been pasted at the top yet, as described in the next section.
 
 Second, verify that all three bridges are connected:
 
@@ -242,27 +242,23 @@ Third, run the self-check (at the target repository root):
 node .agents/tools/check-docs.mjs --strict
 ```
 
-Exit code `0` means it passes. **The criterion is the exit code, not the document count** — a bare payload tree prints "checked 12 documents / 0 warnings"; put one of your own documents in `docs/` and it becomes 13. The count follows your tree.
+Exit code `0` means it passes. **The criterion is the exit code, not the document count** — a bare payload tree prints "checked 10 documents / 0 warnings"; put one of your own documents in `docs/` and it becomes 11. The count follows your tree.
 
-Fourth, rerun idempotently: run `init` again against the same target; the exit code should be `0` with "not connected" at `0` (in an empty repository: "created 0, already identical 21, preserved 0; bridges 3: created 0, already in place 3, not connected 0"; in a repository with existing content the numbers vary with what was preserved) — rerunning is safe, and already-identical files are skipped automatically.
+Fourth, rerun idempotently: run `init` again against the same target; the exit code should be `0` with "not connected" at `0` (in an empty repository: "created 0, already identical 19, preserved 0; bridges 3: created 0, already in place 3, not connected 0"; in a repository with existing content the numbers vary with what was preserved) — rerunning is safe, and already-identical files are skipped automatically.
 
 ## Adopting into an existing repository
 
-`init` never overwrites existing files — good for safety, but it means exit code `0` does not mean everything was installed. The case that bites most often: when the host already has its own `AGENTS.md`, **the 9 general rules are not installed at all** and must be merged by hand.
+`init` never overwrites existing files — good for safety, but it means exit code `0` does not mean everything was installed. The case that bites most often: when the host already has its own `AGENTS.md`, paste the 3-line Curia intro block (~150 CJK chars) at the top by hand — Curia never hijacks your `AGENTS.md`.
 
 **When an agent installs, upgrades, or uninstalls, hand it [ADOPTION.md](./ADOPTION.md)** — it covers four scenarios: first adoption (three conflict classes plus three acceptance checks), migrating an existing documentation tree (read-only adoption, no big-bang move), upgrading (compare with `--diff`, then decide file by file), and uninstalling (remove the machinery, keep your own documents). One command exists to fetch the merge text:
 
 ```bash
-node <package path>/bin/init.mjs --print-merge   # prints the three sections to merge into the host AGENTS.md; writes nothing
+node <package path>/bin/init.mjs --print-merge   # prints the 3-line Curia intro block for the top of the host AGENTS.md; writes nothing
 ```
 
 The per-case notes below remain for human reference.
 
-### Case-by-case notes
-
-`init` never overwrites existing files — good for safety, but it means "exit code `0`" does not equal "everything was installed". Each case is spelled out below.
-
-**The host already has its own `AGENTS.md` (the most common real-world case).** `init` preserves it and lists it under "already exists with different content, not overwritten"; the payload's 9 general rules are not installed — the three bridges still connect, and the exit code may still be `0`. You need to merge the rules yourself: merge all three sections "General rules", "Bridges", and "Structure at a glance" from [template/AGENTS.md](template/AGENTS.md) into your `AGENTS.md` (merge all three together — the project-name placeholder mentioned in "next steps" lives in "Structure at a glance"; merging only "General rules" leaves that pointer pointing at nothing). One check is enough: search your `AGENTS.md` for "one fact, one home" (rule 1) — if it is missing, the rules were not installed. After merging, the "already exists with different content, not overwritten" line **reappears on every rerun**; that is expected, not a sign that the merge did not take effect.
+**The host already has its own `AGENTS.md` (the most common real-world case).** `init` preserves it and lists it under "already exists with different content, not overwritten" — the three bridges still connect, and the exit code may still be `0`. Curia does not take over your `AGENTS.md`: run `node <package path>/bin/init.mjs --print-merge`, paste the 3-line `## 文档管理（Curia）` intro block at the top of your `AGENTS.md`, and leave all your existing rules untouched. One check is enough: search for `.agents/README.md` (or run `--health` and verify `AGENTS.md: linked`). After pasting, the "preserved" line reappears on reruns; that is expected.
 
 **The host already has `CLAUDE.md` (a real file, not a bridge link).** The bridge cannot be created; `init` warns case by case and names it, and the summary exit code is `3`. To fix: back it up and move it away, merge its content into `AGENTS.md`, and rerun `init` (already-identical files are skipped). The semantics of the bridge are that `CLAUDE.md` becomes a pointer to `AGENTS.md` — a pointer does not hide content.
 
@@ -346,7 +342,7 @@ This repository is the Curia mother repository, developed independently of any a
 
 `guide/` carries no number of its own; it follows this same version. An earlier scheme numbered the same artifacts `0.3.x`; from 2.3.0 the number is aligned with the mechanism designation, and the old numbers appear only in historical narrative.
 
-When releasing an artifact, record `shasum -a 512`; an adopter records one line, "adopted `create-curia@2.7.1`, sha512-…", and thereby has a verifiable identity. Before release, run this check as well (`npm pack` dropping symlinks is expected behavior, not an error):
+When releasing an artifact, record `shasum -a 512`; an adopter records one line, "adopted `create-curia@2.7.3`, sha512-…", and thereby has a verifiable identity. Before release, run this check as well (`npm pack` dropping symlinks is expected behavior, not an error):
 
 ```bash
 npm pack --pack-destination <tmp>
@@ -363,7 +359,7 @@ Each criterion below is runnable; the object under acceptance is the payload its
 3. **Root-anchor assertion**: run the default invocation in a directory that contains neither `.agents/` nor `docs/` (for example `cd /tmp && node <path>/check-docs.mjs`) → prints "root anchor missing", exit code 2; it does not silently degrade and does not walk up to parent directories.
 4. **Zero dependencies**: `rg -n "from ['\"]|require\(|import\(" template/.agents/tools/check-docs.mjs` → only `node:`-prefixed built-in module names should appear.
 5. **Portability**: copy `.agents/` into a temporary directory with no git and no `node_modules`, then run `node .agents/tools/check-docs.mjs --strict` → the same verdict as in the source directory.
-6. **Bridge assertions**: `init` into an empty host → exit code 0, summary line "bridges 3: created 3, already in place 0, not connected 0"; rerun against the same empty host → "created 0, already identical 21, preserved 0; bridges 3: created 0, already in place 3, not connected 0", exit code 0; `init` into a host that already has a real `CLAUDE.md` file → exit code 3, naming the bridges that failed to connect (rerunning against that host still returns 3 — it does not fix itself until the occupied paths are cleared).
+6. **Bridge assertions**: `init` into an empty host → exit code 0, summary line "bridges 3: created 3, already in place 0, not connected 0"; rerun against the same empty host → "created 0, already identical 19, preserved 0; bridges 3: created 0, already in place 3, not connected 0", exit code 0; `init` into a host that already has a real `CLAUDE.md` file → exit code 3, naming the bridges that failed to connect (rerunning against that host still returns 3 — it does not fix itself until the occupied paths are cleared).
 7. **Exit-code assertions**: `node bin/init.mjs --bogus` → exit code 2; `node bin/init.mjs --dir <path inside the package>` → exit code 2; `node bin/init.mjs --help` → exit code 0.
 8. **Version-discipline spot check** (before release, manual): `git log -1 --stat` shows changes in this repository (`template/`, `bin/`, or `README.md`) while `package.json`'s `version` did not bump in the same batch → artifact identity has decoupled from the bytes; do not release.
 9. **Bridge-resolution assertion**: `init` into a host where `.claude` is a symlink pointing outside the target repository → exit code 3, naming "parent directory … resolves outside the target repository", and **zero writes to that outside directory** (the `ls -A` count is unchanged before and after).
@@ -371,11 +367,11 @@ Each criterion below is runnable; the object under acceptance is the payload its
 11. **Out-of-surface typed-document assertion**: put a document with a `Type: plan` three-line header into `docs/`, and the same content into `.agents/plans/2026-11-08-plan.md` → group 2 reports only the one in `docs/` ("should live in `.agents/plans/`, actually in `docs/`"), and `--strict` exits with code 1; put `Type: standard` + `Version:` into `docs/` → no home finding.
 12. **Destination assertion**: the host pre-makes `.agents/` (or `docs/`, or a nested `.agents/plans/`) a symlink pointing outside the repository → `init` exits with code `1`, naming item by item "destination … resolves outside the target repository", and **zero writes to that outside directory** (the `ls -A` count is unchanged before and after).
 13. **Git-boundary assertion**: the host makes `.agents` a git submodule → `init` exits with code `1`, naming item by item "inside another git repository", and **zero writes to the submodule's working tree**.
-14. **Supersession-chain assertion**: build three `Type: spec` documents A `superseded` → B `superseded` → C `active`; the chain should exit `0`. Change C to `Type: proposal` with `Status: draft` → still exits `0`; change it to `Status: done` → reports "terminal is not a current state", exit `1` under `--strict`. Then build four counter-cases — A→B→A cycle, A→archived document, A→note (no `Type`), A→survey with `Status: historical` — each must report a group-1 finding and exit `1`. An `active` plan linking to A (whose chain ends at a `done` proposal) → group 3 reports "the chain did not resolve to a current version" and does not call the `done` proposal current.
+14. **Supersession-chain assertion**: build three `Type: spec` documents A `superseded` → B `superseded` → C `active`; the chain should exit `0`. Change C to `Type: proposal` or `plan` with `Status: draft` or `done` → still exits `0` (2.7 allows `done` as a valid endpoint for `plan`/`proposal`/`spec`). Then build four counter-cases — A→B→A cycle, A→archived document, A→note (no `Type`), A→survey with `Status: historical` — each must report a group-1 finding and exit `1`. An `active` plan linking to A → group 3 reports the superseded doc and terminal version; a `done` plan linking to A → exempted as a historical reference, exit `0`.
 15. **Current-reference assertion**: an `active` plan under `plans/` linking to a `superseded` spec → a group-3 finding that names the current version; the same link written inside a `research/` survey or a `notes/` note → no finding.
 16. **Module design document assertion**: build `.agents/plans/chat-bridge/design.md` (`Type: spec`, `Version: 1.4.2`, title containing `chat-bridge`) → exit `0`; then remove `Version:`, write `Version` as `v1.4`, drop the module identifier from the title, change `Type` to `reference`, and move the file to `.agents/plans/design.md` → each reports a group-1 or group-2 finding and exits `1` under `--strict`; add a `roadmap.md` beside it → still reported under the date-prefix rule.
 17. **Guidance assertion**: `init` into a host that already has its own `AGENTS.md` → the "next steps" must prompt pasting the 3-line intro block and give the `--print-merge` command; `init` into a host with a real `CLAUDE.md` file → exit code `3`; `node bin/init.mjs --print-merge` prints the 3-line `## 文档管理（Curia）` intro block with exit code `0` and **performs no writes**.
-18. **Upgrade-diff assertion**: `init --diff --dir <installed repo>` → "not installed 0, identical 24, changed upstream 0", exit code `0`; after editing one payload file → that file appears under "changed upstream"; after adding your own document under `.agents/plans/` → it appears under "local-only" and is not listed as a change; **zero writes throughout** (`git status` output is unchanged before and after).
+18. **Upgrade-diff assertion**: `init --diff --dir <installed repo>` → "not installed 0, identical 22, upstream changed 0, project-owned changed 0", exit code `0`; after editing an upstream file → appears under "upstream changed"; after editing `AGENTS.md` → appears under "project-owned changed" with a do-not-overwrite warning; after adding your own document under `.agents/plans/` → appears under "local-only"; **zero writes throughout**.
 19. **Docs-standard assertion**: create `docs/design-standard-v1.2.md` (`Type: standard`, `Status: current`, `Updated`, `Version: 1.2.0`) → docs-only default invocation exits 0; then remove `Version:`, write `Version: v1.2`, rename the file to `v1.3` while the header stays `1.2.0`, change `Type` to `plan`, and move the file into `.agents/plans/` → each reports a group-1 or group-2 finding and exits `1` under `--strict`; a `superseded` standard → a `current` standard exits `0`; a `superseded` standard → a `historical` standard reports group 1; a `current` standard linking to a `superseded` document reports group 3.
 20. **docs-only assertion**: a tree containing only `docs/` (no `.agents/`) run with the default invocation → exit code follows the warning count, and stderr and the summary line carry "structure group not executed: docs-only root"; an empty `docs/` → prints "no files checked", exit code 2; neither `.agents/` nor `docs/` → "root anchor missing", exit code 2.
 21. **2.7 regression suite assertion**: run `node --test test/check-docs.test.mjs` at the mother repository root → all tests pass (covering payload self-check, empty-set/root-anchor, group 0–3 bad fixtures, `Superseded-by → done` and `done`/`historical` referrer exemption, cross-repo climbing link guard, monorepo nested-subpackage root mismatch exit `2`, root-spec mislink guard, quiet file-only scan, `--health` rot radar & placeholders, `--links-to`, and `init --diff` ownership split + `--print-merge` 3-line intro block).
@@ -383,7 +379,7 @@ Each criterion below is runnable; the object under acceptance is the payload its
 
 ### Distribution boundary
 
-This package is **not distributed through a public registry**. Distribution has three channels: the source entry point, direct payload copying, and release artifacts (tarballs, see "Version discipline"). Release artifacts are published in this repository as `curia-v<version>` tags with tarball assets; the first publicly released artifact is `curia-v2.3.1`, while earlier artifacts (old numbering `0.3.x` and the unreleased `2.3.0`) belong to the independent development period and were not published with this repository; the first 2.4 artifact is `curia-v2.4.0`, `curia-v2.4.1` is the patch artifact, the 2.5 artifact is `curia-v2.5.0`, the 2.6 artifact is `curia-v2.6.0`, the 2.7 artifact is `curia-v2.7.0`, and `curia-v2.7.1` trims the host `AGENTS.md` Curia intro to a 3-line header block. The `private: true` in [package.json](package.json) is a standing safeguard against accidental publication, not a transitional marker to be removed — do not remove it.
+This package is **not distributed through a public registry**. Distribution has three channels: the source entry point, direct payload copying, and release artifacts (tarballs, see "Version discipline"). Release artifacts are published in this repository as `curia-v<version>` tags with tarball assets; the first publicly released artifact is `curia-v2.3.1`, while earlier artifacts (old numbering `0.3.x` and the unreleased `2.3.0`) belong to the independent development period and were not published with this repository; the first 2.4 artifact is `curia-v2.4.0`, `curia-v2.4.1` is the patch artifact, the 2.5 artifact is `curia-v2.5.0`, the 2.6 artifact is `curia-v2.6.0`, the 2.7 artifact is `curia-v2.7.0`, `curia-v2.7.1` trims the host `AGENTS.md` Curia intro to a 3-line header block, and `curia-v2.7.3` aligns README/README.en acceptance assertions and counts. The `private: true` in [package.json](package.json) is a standing safeguard against accidental publication, not a transitional marker to be removed — do not remove it.
 
 `npm pack` silently drops the payload's 3 bridging symlinks (3 in the source payload → 0 in the tarball, zero warnings) — tarball adopters must always use `init` (bridge creation is performed by the bridge step and does not depend on the links in the payload), or add the three `ln -s` bridges by hand; a direct copy from a tarball yields a workspace with zero bridges.
 

@@ -212,7 +212,7 @@ cp -an template/. <目标仓>/
 第一看退出码与汇总行。空仓上汇总行应当是：
 
 ```text
-完成：create-curia 2.7.1 → <路径> — 新建 19、已一致 0、保留 0；桥 3 条：新建 3、已就位 0、未接上 0
+完成：create-curia 2.7.3 → <路径> — 新建 19、已一致 0、保留 0；桥 3 条：新建 3、已就位 0、未接上 0
 ```
 
 退出码：
@@ -312,7 +312,7 @@ node <包路径>/bin/init.mjs --print-merge   # 只打印贴在宿主 AGENTS.md 
 
 **strict 积压怎么处理？** 先跑报告模式看全貌：汇总行会给出组 0 到组 3 的计数。修复顺序是先组 1（头块与生命周期）、组 2（家与命名），再组 3（相对链接）；存量树按「规则不回溯」处理。`--strict` 只适合在你决定把它当闸门时启用——**是不是门禁归项目自己定**，Curia 不强制。
 
-**生成后还能升级吗？** 能，但没有 `upgrade` 子命令（fork-and-own）。升级是「比对 + 重跑」：`node <新版本包路径>/bin/init.mjs --diff --dir <你的仓>` 只读列出「未安装 / 已一致 / 上游已变 / 本地独有」四类，你逐件裁决后重跑 `init` 补齐新增件——它永不覆盖你的改动。完整步骤与卸载见 [ADOPTION.md](./ADOPTION.md)。
+**生成后还能升级吗？** 能，但没有 `upgrade` 子命令（fork-and-own）。升级是「比对 + 重跑」：`node <新版本包路径>/bin/init.mjs --diff --dir <你的仓>` 只读列出「未安装 / 已一致 / 上游规范件已变 / 项目自管件有变 / 本地独有」五类，你逐件裁决后重跑 `init` 补齐新增件——它永不覆盖你的改动。完整步骤与卸载见 [ADOPTION.md](./ADOPTION.md)。
 
 **能用在 monorepo 吗？** 能。工作区根放在你希望管理的目录；默认扫描该根的 `.agents/` 与 `docs/`，其他根用显式路径巡检。
 
@@ -342,7 +342,7 @@ node <包路径>/bin/init.mjs --print-merge   # 只打印贴在宿主 AGENTS.md 
 
 `guide/` 不单独编号，跟着这同一个版本走。此前用过另一套编号（`0.3.x`）记同一批制品，2.3.0 起与机制代号对齐——旧号只出现在历史叙述里。
 
-发布制品时记下 `shasum -a 512`，采用方记一行「采用 `create-curia@2.7.1`，sha512-…」即获得可复核的身份。发布前另跑一次核对（`npm pack` 丢符号链接是预期行为，不是错误）：
+发布制品时记下 `shasum -a 512`，采用方记一行「采用 `create-curia@2.7.3`，sha512-…」即获得可复核的身份。发布前另跑一次核对（`npm pack` 丢符号链接是预期行为，不是错误）：
 
 ```bash
 npm pack --pack-destination <tmp>
@@ -359,7 +359,7 @@ diff -rq <tmp>/package/template template    # 预期差异恰为 3 条桥（CLAU
 3. **根锚点断言**：在自身既不含 `.agents/` 也不含 `docs/` 的目录里跑默认调用（如 `cd /tmp && node <路径>/check-docs.mjs`）→ 输出「根锚点缺失」，退出码 2，不静默降级、不向父目录上溯。
 4. **零依赖**：`rg -n "from ['\"]|require\(|import\(" template/.agents/tools/check-docs.mjs` → 只应出现 `node:` 前缀的内置模块名。
 5. **可移植**：把 `.agents/` 拷进无 git、无 `node_modules` 的临时目录，跑 `node .agents/tools/check-docs.mjs --strict` → 与源目录同一判定。
-6. **桥断言**：`init` 到空宿主 → 退出码 0、汇总行「桥 3 条：新建 3、已就位 0、未接上 0」，对同一空宿主重跑 → 「新建 0、已一致 21、保留 0；桥 3 条：新建 0、已就位 3、未接上 0」、退出码 0；`init` 到已有 `CLAUDE.md` 真文件的宿主 → 退出码 3 并具名列出未接上的桥（该宿主重跑仍为退出码 3——占用路径没清障前不会自己变好）。
+6. **桥断言**：`init` 到空宿主 → 退出码 0、汇总行「桥 3 条：新建 3、已就位 0、未接上 0」，对同一空宿主重跑 → 「新建 0、已一致 19、保留 0；桥 3 条：新建 0、已就位 3、未接上 0」、退出码 0；`init` 到已有 `CLAUDE.md` 真文件的宿主 → 退出码 3 并具名列出未接上的桥（该宿主重跑仍为退出码 3——占用路径没清障前不会自己变好）。
 7. **退出码断言**：`node bin/init.mjs --bogus` → 退出码 2；`node bin/init.mjs --dir <包内路径>` → 退出码 2；`node bin/init.mjs --help` → 退出码 0。
 8. **版本纪律目检**（发布前，人工）：`git log -1 --stat` 显示本仓有改动（`template/`、`bin/`、`README.md` 任一），而 `package.json` 的 `version` 未随之跳号 → 制品身份与字节脱钩，不许发布。
 9. **桥解析断言**：`init` 到「`.claude` 是指向目标仓之外符号链接」的宿主 → 退出码 3、具名报出「父级目录……解析到目标仓之外」，且**仓外那个目录零写入**（前后 `ls -A` 计数不变）。
@@ -367,11 +367,11 @@ diff -rq <tmp>/package/template template    # 预期差异恰为 3 条桥（CLAU
 11. **面外类型化断言**：把一份带 `Type: plan` 三行头块的文档放进 `docs/`、同内容放 `.agents/plans/2026-11-08-plan.md` → 组 2 只报 `docs/` 里那份（「应住 `.agents/plans/`，实际在 `docs/`」），`--strict` 退出码 1；把 `Type: standard` + `Version:` 放 `docs/` → 不报家归属。
 12. **落点断言**：宿主把 `.agents/`（或 `docs/`，或嵌套的 `.agents/plans/`）预先做成指向仓外的符号链接 → `init` 退出码 `1`、逐件具名「落点……解析到目标仓之外」，且**仓外那个目录零写入**（前后 `ls -A` 计数不变）。
 13. **git 边界断言**：宿主把 `.agents` 做成 git 子模块 → `init` 退出码 `1`、逐件具名「在另一个 git 仓里」，且**子模块工作树零写入**。
-14. **取代链断言**：造 `Type: spec` 的 A `superseded` → B `superseded` → C `active`，链路应退出码 `0`；把 C 换成 `Type: proposal`、`Status: draft` → 仍退出码 `0`，换成 `Status: done` → 报「终点不是现行态」、`--strict` 退出码 `1`；再分别造 A→B→A 成环、A→归档件、A→笔记（无 `Type`）、A→`Status: historical` 的 survey 四种反例 → 各自报组 1 告警、`--strict` 退出码 `1`；让一份 `active` 的 plan 链接到 A（终点是 `done` proposal）→ 组 3 报「且取代链未解析到现行版本」，不把 `done` proposal 叫现行版本。
+14. **取代链断言**：造 `Type: spec` 的 A `superseded` → B `superseded` → C `active`，链路应退出码 `0`；把 C 换成 `Type: proposal` / `plan` 且 `Status: draft` 或 `done` → 仍退出码 `0`（2.7 起放行 `plan`/`proposal`/`spec` 的 `done` 合法终点）；再分别造 A→B→A 成环、A→归档件、A→笔记（无 `Type`）、A→`Status: historical` 的 survey 四种反例 → 各自报组 1 告警、`--strict` 退出码 `1`；让一份 `active` 的 plan 链接到 A → 组 3 报出被取代文档及终点版本；让一份 `done` 的 plan 链接到 A → 组 3 豁免历史引用、退出码 `0`。
 15. **现行引用断言**：`plans/` 里一份 `active` 的 plan 链接到 `superseded` 的 spec → 报组 3 告警并指出其现行版本；同一链接写进 `research/` 的 survey 或 `notes/` 笔记 → 不报。
 16. **模块设计文档断言**：造 `.agents/plans/chat-bridge/design.md`（`Type: spec`、`Version: 1.4.2`、标题含 `chat-bridge`）→ 退出码 `0`；分别去掉 `Version:`、把 `Version` 写成 `v1.4`、标题去掉模块标识、`Type` 改成 `reference`、把文件挪到 `.agents/plans/design.md` → 各自报组 1 或组 2 告警、`--strict` 退出码 `1`；同目录再放一份 `roadmap.md` → 仍按日期前缀规则报。
 17. **引导断言**：`init` 到「已有自己的 `AGENTS.md`」的宿主 → 「下一步」必须提示贴入 3 行引入块并给出 `--print-merge` 命令；`init` 到「已有真实 `CLAUDE.md` 文件」的宿主 → 退出码 `3`，且「下一步」给出「并入 → `mv CLAUDE.md CLAUDE.md.pre-curia` → 重跑」的完整序列；`node bin/init.mjs --print-merge` 输出 3 行 `## 文档管理（Curia）` 引入块且退出码 `0`，且**不做任何写操作**。
-18. **升级比对断言**：`init --diff --dir <已装好的仓>` → 「未安装 0、已一致 24、上游已变 0」、退出码 `0`；改一件载荷文件后再跑 → 该件进「上游已变」；在 `.agents/plans/` 放一份自己的文档后再跑 → 进「本地独有」且不列进改动；**全过程零写入**（运行前后目标仓 `git status` 输出不变）。
+18. **升级比对断言**：`init --diff --dir <已装好的仓>` → 「未安装 0、已一致 22、上游规范件已变 0、项目自管件有变 0」、退出码 `0`；改一件上游件后再跑 → 进「上游规范件已变」；改 `AGENTS.md` 后再跑 → 进「项目自管件有变」并提示切勿整份覆盖；在 `.agents/plans/` 放一份自己的文档后再跑 → 进「本地独有」；**全过程零写入**。
 19. **docs 标准断言**：造 `docs/设计规范v1.2.md`（`Type: standard`、`Status: current`、`Updated`、`Version: 1.2.0`）→ docs-only 默认调用退出码 0；分别去掉 `Version:`、写 `Version: v1.2`、把文件名改成 `v1.3` 而头块仍 `1.2.0`、把 `Type` 改成 `plan`、把文件挪到 `.agents/plans/` → 各自报组 1 或组 2、`--strict` 退出码 1；造 `superseded` 标准 → `current` 标准 → 退出码 0；`superseded` → `historical` 标准 → 组 1；`current` 标准链接 `superseded` 文档 → 组 3。
 20. **docs-only 断言**：只含 `docs/`（无 `.agents/`）的树默认调用 → 退出码按告警数，stderr 与汇总行带「结构组未执行：仅 docs/ 根」；只有空的 `docs/` → 输出「未检查任何文件」、退出码 2；既无 `.agents/` 也无 `docs/` → 「根锚点缺失」、退出码 2。
 21. **2.7 回归套件断言**：在母仓根运行 `node --test test/check-docs.test.mjs` → 全项通过（覆盖载荷自检、空集/根锚点、组 0–3 坏样例、`Superseded-by → done` 放行与 `done` 历史文档豁免、跨仓爬升链接拦停、monorepo 跨子包错根退出 2、总规格错指子目录 `README.md` 拦停、显式纯文件扫描无 stderr 噪音、`--health` 腐烂雷达与占位符检测、`--links-to`、以及 `init --diff` 上游/项目二分与 `--print-merge` 极简 3 行引入块）。
@@ -379,7 +379,7 @@ diff -rq <tmp>/package/template template    # 预期差异恰为 3 条桥（CLAU
 
 ### 分发边界
 
-本包**不分发到公共 registry**，分发方式是源码入口、载荷直拷与发布制品（tarball，见「版本纪律」）三条。发布制品以 `curia-v<版本>` tag 与 tarball asset 的形态发布在本仓；首个公开发布的制品是 `curia-v2.3.1`，更早的制品（旧编号 `0.3.x` 与未定稿的 `2.3.0`）属独立开发期，未随本仓公开发布；2.4 的首个制品是 `curia-v2.4.0`，2.4.1 为修复制品；2.5 的制品是 `curia-v2.5.0`；2.6 的制品是 `curia-v2.6.0`；2.7 的制品是 `curia-v2.7.0`（2.7.1 补丁版 `curia-v2.7.1` 将宿主 `AGENTS.md` 引入块压减为顶部 3 行约 150 字）。[package.json](package.json) 的 `private: true` 是常设的防误发限制，不是待移除的过渡标记——不要移除它。
+本包**不分发到公共 registry**，分发方式是源码入口、载荷直拷与发布制品（tarball，见「版本纪律」）三条。发布制品以 `curia-v<版本>` tag 与 tarball asset 的形态发布在本仓；首个公开发布的制品是 `curia-v2.3.1`，更早的制品（旧编号 `0.3.x` 与未定稿的 `2.3.0`）属独立开发期，未随本仓公开发布；2.4 的首个制品是 `curia-v2.4.0`，2.4.1 为修复制品；2.5 的制品是 `curia-v2.5.0`；2.6 的制品是 `curia-v2.6.0`；2.7 的制品是 `curia-v2.7.0`（`curia-v2.7.1` 将宿主 `AGENTS.md` 引入块压减为顶部 3 行约 150 字；`curia-v2.7.3` 对齐中英文 README 与验收断言）。[package.json](package.json) 的 `private: true` 是常设的防误发限制，不是待移除的过渡标记——不要移除它。
 
 `npm pack` 会静默丢弃载荷里的 3 个桥符号链接（源载荷 3 条 → tarball 内 0 条，零 warning）——tarball 采用方一律走 `init`（建桥由桥步完成，不依赖载荷里的链接），或手工补三条 `ln -s`；从 tarball 直拷得到的是零桥工作区。
 

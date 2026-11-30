@@ -91,7 +91,6 @@ const UPSTREAM_PAYLOAD = [
   '.agents/archive/README.md',
   '.agents/tools/check-docs.mjs',
 ];
-const AGENTS_SECTIONS = ['通用规则', '桥', '结构速览'];
 const MD_RE = /\.[mM][dD]$/, DATE_RE = /^\d{4}-\d{2}-\d{2}$/, DATED_NAME_RE = /^\d{4}-\d{2}-\d{2}-/;
 const CJK_DIR_RE = /^[\u4e00-\u9fa5][\u4e00-\u9fa50-9]*$/;
 const KEBAB_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/, SCHEME_RE = /^[a-zA-Z][a-zA-Z0-9+.-]*:/, FIELD_RE = /^\s*([A-Za-z][A-Za-z0-9_-]*):\s*(.*)$/;
@@ -603,35 +602,23 @@ function payloadReport() {
   return notes.length ? `${base}；注：${notes.join('；')}` : base;
 }
 
-/** 根 AGENTS.md 诊断：合并态（merged / linked / partial / not-merged）+ 上下文体积（KB 与最长单行）+ 模板占位符检测。 */
+/** 根 AGENTS.md 诊断：接入态（linked / not-linked）+ 上下文体积（KB 与最长单行）+ 模板占位符检测。 */
 function inspectAgentsMd() {
   const abs = join(ROOT, 'AGENTS.md');
-  if (!existsSync(abs)) return { summary: 'not-merged（AGENTS.md 不存在）', placeholders: [] };
+  if (!existsSync(abs)) return { summary: 'not-linked（AGENTS.md 不存在）', placeholders: [] };
   let buf, lines;
-  try { buf = readFileSync(abs); ({ lines } = readLines(abs)); } catch { return { summary: 'not-merged（无法读取）', placeholders: [] }; }
+  try { buf = readFileSync(abs); ({ lines } = readLines(abs)); } catch { return { summary: 'not-linked（无法读取）', placeholders: [] }; }
   const kb = (buf.length / 1024).toFixed(1);
   const maxLine = lines.reduce((acc, l) => Math.max(acc, l.length), 0);
   const text = lines.join('\n');
   const placeholders = [];
   if (text.includes('<你的项目>')) placeholders.push('AGENTS.md 残留 `<你的项目>`');
 
-  const hasRule = text.includes('一事实一归属');
   const hasSpecLink = text.includes('.agents/README.md');
-  const { fenced } = analyze(lines);
-  const h2 = new Set();
-  for (let i = 0; i < lines.length; i++) {
-    if (fenced[i]) continue;
-    const m2 = /^##(?!#)\s+(.+?)\s*#*\s*$/.exec(lines[i]);
-    if (m2) h2.add(m2[1].trim());
-  }
-  const hit = (name) => [...h2].some((h) => h === name || h.startsWith(`${name} `) || h.startsWith(`${name}（`) || h.startsWith(`${name}(`));
-  const missingSec = AGENTS_SECTIONS.filter((s) => !hit(s));
-
-  let state;
-  if (hasRule && !missingSec.length) state = 'merged（规则与三节齐全）';
-  else if (hasSpecLink) state = 'linked（已指向 .agents/README.md）';
-  else if (hasRule) state = `partial（缺：${missingSec.join('；')}）`;
-  else state = 'not-merged（未指向 .agents/README.md 且未含「一事实一归属」）';
+  const hasLegacyRule = text.includes('一事实一归属');
+  const state = (hasSpecLink || hasLegacyRule)
+    ? 'linked（已接入 Curia）'
+    : 'not-linked（未指向 .agents/README.md）';
 
   const bloat = [];
   if (buf.length > 20 * 1024) bloat.push('偏大 >20 KB');

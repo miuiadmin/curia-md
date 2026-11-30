@@ -22,7 +22,7 @@ ls -la AGENTS.md CLAUDE.md .claude 2>/dev/null; git status --short
    node <包路径>/bin/init.mjs --dir <目标仓>
    ```
 
-   判据是**退出码 0** 且汇总行**「未接上 0」**；`新建 N` 随宿主形状变，不要逐字对。汇总行里带着本次使用的 `create-curia` 版本——**记进 `AGENTS.md`「本地追加」节**，后续升级要用。
+   判据是**退出码 0** 且汇总行**「未接上 0」**；`新建 N` 随宿主形状变，不要逐字对。汇总行里带着本次使用的 `create-curia` 版本——**记进 `AGENTS.md`（例如在文档管理节或项目信息里记一行）**，后续升级要用。
 
 2. **处理冲突**。`init` 会逐条列出「已存在且内容不同」与「未接上」的桥，`下一步` 里给对应命令。三类冲突见下面小节。
 
@@ -39,18 +39,18 @@ ls -la AGENTS.md CLAUDE.md .claude 2>/dev/null; git status --short
 
 ### 三类冲突
 
-**宿主已有自己的 `AGENTS.md`（最常见）。** `init` 保留它，Curia 通用规则因此不会装入——这是「装了一半」的主要来源。取原文后并入：
+**宿主已有自己的 `AGENTS.md`（最常见）。** `init` 保留它，因此宿主 `AGENTS.md` 尚未引入 Curia 入口。Curia **绝不占宿主的 `AGENTS.md` 版面**——只需在开头粘贴 3 行引入块（约 150 汉字）：
 
 ```bash
-node <包路径>/bin/init.mjs --print-merge   # 只打印，不写盘（含「本地追加」槽位）
+node <包路径>/bin/init.mjs --print-merge   # 只打印 3 行引入块，不写盘
 ```
 
-把打印出的骨架节（`通用规则`、`本地追加`、`桥`、`结构速览`）并进宿主 `AGENTS.md`，项目原有规则收进 `## 本地追加` 或保留在原位。**严禁整份覆盖**；把「结构速览」里的 `<你的项目>` 换成真实项目名，再跑 `--health` 确认无占位符残留。
+把打印出的 `## 文档管理（Curia）` 3 行块直接贴到宿主 `AGENTS.md` 顶部即可，宿主原有全部规则原样不动。**严禁整份覆盖**；核对只需在 `AGENTS.md` 里搜 `.agents/README.md` 并跑 `--health` 确认 `AGENTS.md：linked`。
 
 **宿主已有真实文件 `CLAUDE.md`（不是符号链接）。** 桥的语义是「`CLAUDE.md` 成为 `AGENTS.md` 的指针」，指针不藏内容。**先并入、再移走、再重跑**——顺序反了，只写在 `CLAUDE.md` 里的老规则就丢了：
 
 ```bash
-# 1. 读 CLAUDE.md，把它独有的规则并入 AGENTS.md「本地追加」节
+# 1. 读 CLAUDE.md，把它独有的规则并入宿主 AGENTS.md
 # 2. 备份移走（不是删除）
 mv CLAUDE.md CLAUDE.md.pre-curia
 # 3. 重跑，桥这步会补上
@@ -75,7 +75,7 @@ node <包路径>/bin/init.mjs --dir <目标仓>
    ls docs .agents README.md AGENTS.md 2>/dev/null
    ```
 
-2. **登记纳管面**。默认两根是 `.agents/` 与 `docs/`；既有目录要么并入这两根，要么在宿主 `AGENTS.md`「本地追加」里写一行「登记根：`<你的目录>`」——纯文本，不建注册表文件。
+2. **登记纳管面**。默认两根是 `.agents/` 与 `docs/`；既有目录要么并入这两根，要么在宿主 `AGENTS.md` 里写一行「登记根：`<你的目录>`」——纯文本，不建注册表文件。
 
 3. **规则不回溯**。不为合规批量补头块、改格式、修链接；存量文档在**下次被实质修改时**自然补齐。检查器在存量树上首扫会很红，这是预期的：用**报告模式**巡检，不要拿 `--strict` 当闸门。
 
@@ -115,7 +115,7 @@ node .agents/tools/check-docs.mjs --strict
 ### 两条保命铁律（升级前必读）
 
 1. **严禁整份覆盖「项目自管件」**：`AGENTS.md`、`docs/README.md`、`.agents/GLOSSARY.md`（如有）属于项目自己的资产。`init --diff` 会把差异分成【上游规范件已变】与【项目自管件有变】两栏——**只能对项目自管件做手工局部合并，绝不 `cp` 整份覆盖**，否则会直接抹掉项目安全红线与领域术语。
-2. **不要为了追求「与上游 1:1 零差异」把项目规则藏进子目录又忘留指针**：2.7 模板自带 `## 本地追加（项目自定，不随上游）` 槽位，且 `--health` 已承认 `linked` 态（根 `AGENTS.md` 指向 `.agents/README.md` 即可，不再强逼凑字面 H2 三节）。
+2. **把 `AGENTS.md` 100% 还给宿主项目，不要再塞 48 行 Curia 样板**：2.7.1 起 Curia 在宿主 `AGENTS.md` 顶部只占 **3 行引入块（约 150 汉字）**，不再复制 `## 通用规则`、`## 桥`、`## 结构速览` 与 `## 本地追加`；`--health` 只要看到根 `AGENTS.md` 指向 `.agents/README.md` 即判 `linked` 通过。以后升级 Curia 几乎再也不用碰宿主 `AGENTS.md`。
 
 ### 升级到 Curia 2.7 完整步骤（6 步 SOP，Agent 可直接照做）
 
@@ -127,7 +127,7 @@ head -n 3 .agents/README.md                     # 看当前规范版本（2.2 / 
 shasum -a 256 .agents/tools/check-docs.mjs      # 核对检查器是否曾本地改过
 ```
 
-已知上游检查器 sha256 前 8 位参考：2.2.x `7cb8af4c`（382 行）、2.3.x `3c882272`（500 行）、2.4.0 `cd5dd4c5`（564 行）、2.4.1 `bd5a47b8`（570 行）、2.5.0 `f523db58`（774 行）、2.6.0 `19db3342`（879 行）、2.7.0 `173555f6`（891 行）。若当前哈希不在上表，先记下本地补丁的用途（例如屏蔽 `--suggest-standards` 误报或防 monorepo 跨根误跑），下面 Step 2 核对是否可直接撤除。
+已知上游检查器 sha256 前 8 位参考：2.2.x `7cb8af4c`（382 行）、2.3.x `3c882272`（500 行）、2.4.0 `cd5dd4c5`（564 行）、2.4.1 `bd5a47b8`（570 行）、2.5.0 `f523db58`（774 行）、2.6.0 `19db3342`（879 行）、2.7.0 `173555f6`（891 行）、2.7.1 `ff16df94`（878 行）。若当前哈希不在上表，先记下本地补丁的用途（例如屏蔽 `--suggest-standards` 误报或防 monorepo 跨根误跑），下面 Step 2 核对是否可直接撤除。
 
 #### Step 1：只读比对差异
 
@@ -163,28 +163,28 @@ done
 2. **清理旧版 `prose-standard` 技能（可选）**：2.7 已将其核心要点并入 `write-doc` 与规范正文，可执行 `rm -rf .agents/skills/prose-standard`（保留也不报错）。
 3. **保留你的 `.agents/GLOSSARY.md`（如有）**：2.7 已将术语表移出上游必选载荷，它现在是 100% 项目自有文件，**不要删，也不要用模板覆盖**。
 
-#### Step 3：无损更新 `AGENTS.md` 与 `docs/README.md`（项目自管件）
+#### Step 3：为 `AGENTS.md` 瘦身减负（把版面还给项目自己）
 
 ```bash
-node <Curia-2.7路径>/bin/init.mjs --print-merge   # 只读打印 2.7 骨架（含「本地追加」节）
+node <Curia-2.7路径>/bin/init.mjs --print-merge   # 只读打印 3 行 Curia 引入块（约 150 汉字）
 ```
 
-手工比对并入，切勿整份覆盖：
+手工编辑，切勿整份覆盖：
 
-1. **保留全部项目自有规则、安全红线、环境与部署指针**，统一收进 `## 本地追加（项目自定，不随上游）` 节；如果项目原本已将规则拆入独立规则目录，只要根 `AGENTS.md` 保留指向 `.agents/README.md` 的链接，`--health` 即判 `linked` 通过，不必强凑三节。
-2. **更新通用规则表述**：同步 2.7 的 8 条通用规则（热路径点名 `write-doc` / `write-note`、规则 3 务实口径、原地翻态优先、反千字巨行与易变计数双写、去掉旧版 `--suggest-standards` 与 `--selftest` 提及）；若项目需要并行会话 Git 纪律，留在 `## 本地追加` 中。
-3. **检查 `AGENTS.md` 体量与占位符**：把 `<你的项目>` 换成真实项目名；若 `AGENTS.md` 已超过 20 KB（把历史流水账堆在根文件里），顺手把历史段下沉到 `notes/` 只留指针，建议控制在 15 KB 以内。
-4. **登记版本**：在 `## 本地追加` 记一行 `Curia 基线：create-curia 2.7.0`。
-5. **核对三条桥**：`ls -l CLAUDE.md .claude/skills .codex/skills && ls .claude/skills`（确认三桥都打得开，且至少能列出 `write-doc`、`write-note`）。
+1. **用顶部 3 行引入块替换旧版冗长 Curia 样板**：删去旧版占版面的 `## 通用规则`（8–9 条）、`## 桥`、`## 结构速览`（含 `<你的项目>/` 占位符），在 `AGENTS.md` 顶部换成 `--print-merge` 打印的 3 行 `## 文档管理（Curia）` 块——**原有全部项目规则、安全红线、环境与部署指针 100% 保留并直接作为 `AGENTS.md` 主体**（原写在 `## 本地追加` 里的内容直接升回主体；若先前为了追 1:1 把项目核心规则藏进子目录却没留指针，趁机挂回清晰入口）。
+2. **顺手给过肥的 `AGENTS.md` 减重**：若 `AGENTS.md` 超过 20 KB（把历史流水账堆在根文件里），把历史记录下沉到 `notes/` 只留指针，建议整份控制在 15 KB 以内。
+3. **登记版本**：在 `## 文档管理（Curia）` 下或项目说明里记一行 `Curia 基线：create-curia 2.7.1`。
+4. **核对三条桥**：`ls -l CLAUDE.md .claude/skills .codex/skills && ls .claude/skills`（确认三桥都打得开，且至少能列出 `write-doc`、`write-note`）。
 
 #### Step 4：按起点版本查差异与处置表
 
-| 你的起点版本 | 升级到 2.7 的专属注意项 |
+| 你的起点版本 | 升级到 2.7.1 的专属注意项 |
 |---|---|
-| **2.2 → 2.7** | 跳过 2.3–2.6 历史包袱一步到位。① 新增 `Superseded-by` 取代链终点校验（2.7 已放行 `plan`/`proposal` 的 `done` 终点，不再误杀已完成替代计划）与组 3「活跃文档引用已取代旧文」检查（已完结 `done`/`historical` 历史文档豁免）；② 新增跨仓爬升链接与总规格错指子目录 `README.md` 守卫；③ `docs/` 可按需使用 `Type: standard` + `Version:`；④ 清理脚本/CI 中不再需要的历史 `--exclude` 或旧路径。 |
-| **2.3 / 2.4 → 2.7** | 平滑升级，0 存量文档破坏。① monorepo 子包自带「外层根错跑子包脚本退出 2」守卫，可撤除同类本地补丁；② 显式扫单文件（如 `README.md`）不再往 stderr 吐噪音；③ 独立人读运维手册今后推荐放 `docs/`（既有 `skills/*/RUNBOOK.md` 仍完全兼容）；④ 补齐 `AGENTS.md` 的 `## 本地追加` 槽位。 |
-| **2.5 → 2.7** | ① **`--suggest-standards` 已移除**：搜一遍本仓 CI、`package.json`、`Makefile`、钩子与 `AGENTS.md` / `docs/README.md`，删掉 `--suggest-standards` 调用；为屏蔽其误报打的本地补丁与夹具可直接撤除。② `--health` 升级为 4 项只读腐烂雷达（不再因 `GLOSSARY.md` 或分拆规则报焦虑型缺项/`partial`）；③ 新增 `--links-to <文件>`；④ 补齐 `AGENTS.md` 的 `## 本地追加` 槽位。 |
-| **2.6 → 2.7** | ① **`--selftest` 已迁回 Curia 母仓 `test/check-docs.test.mjs`**：搜一遍 CI、测试套件与脚本，移除对 `.agents/tools/check-docs.mjs --selftest` 的调用。② **组 1 节级双戳校验已移出默认检查器**：既有 `design.md` 里的 `> Verified:` / `> Quality reviewed:` 行完全合法不报错；若项目仍需强校验工作流双戳，将断言迁入项目自有测试或 CI。③ `AGENTS.md` 的 `## 本地追加` 保留不变；如装了暂存区对拍档钩子，可参考 2.7 规范改用仅导出 `.agents docs` 的轻量写法。 |
+| **2.2 → 2.7.1** | 跳过 2.3–2.6 历史包袱一步到位。① 新增 `Superseded-by` 取代链终点校验（2.7 已放行 `plan`/`proposal` 的 `done` 终点）与组 3 活跃文档检查（`done`/`historical` 豁免）；② 新增跨仓爬升链接与总规格错指子目录 `README.md` 守卫；③ `AGENTS.md` 里的旧版 Curia 三节压成顶部 3 行引入块；④ 清理脚本/CI 中旧 `--exclude`。 |
+| **2.3 / 2.4 → 2.7.1** | 平滑升级，0 存量文档破坏。① monorepo 子包自带跨子包错根退出 2 守卫，可撤除同类本地补丁；② 显式扫单文件不再往 stderr 吐噪音；③ 独立人读运维手册推荐放 `docs/`（既有 `skills/*/RUNBOOK.md` 仍兼容）；④ `AGENTS.md` 里的旧版 Curia 三节压回顶部 3 行引入块。 |
+| **2.5 → 2.7.1** | ① **`--suggest-standards` 已移除**：清掉 CI/脚本/文档里的调用，为屏蔽其误报打的本地补丁与夹具直接撤除；② `--health` 升级为 4 项只读腐烂雷达（`AGENTS.md` 指向 `.agents/README.md` 即 `linked`）；③ 新增 `--links-to <文件>`；④ `AGENTS.md` 旧版 Curia 三节压回顶部 3 行引入块。 |
+| **2.6 → 2.7.1** | ① **`--selftest` 已迁回母仓 `test/check-docs.test.mjs`**：移除 CI/测试中的 `--selftest` 调用；② 组 1 节级双戳校验已移出默认检查器（既有盖戳文本仍合法不报错）；③ `AGENTS.md` 旧版 Curia 三节压回顶部 3 行引入块，原 `## 本地追加` 直接升回主体。 |
+| **2.7.0 → 2.7.1** | 把 `AGENTS.md` 的 48 行 Curia 骨架压成顶部 3 行引入块（运行 `init --print-merge` 取原文），同步新版 `check-docs.mjs`（`ff16df94`）与 `.agents/README.md`。 |
 
 快速全仓检索旧参数残留（2.5 / 2.6 升 2.7 必跑）：
 
@@ -224,7 +224,7 @@ git status --short                                 # 精确核对改动路径
 
 - 规范题头、检查器版本/sha256/行数、上游载荷齐全度（`10/10`，不含项目自管件）；
 - 三条桥状态：`symlink-ok`（接通）、`real-file-pointer`（可用，建议登记）、`missing` / `symlink-broken` / `symlink-other` / `real-file` / `real-dir`（应修）；
-- `AGENTS.md` 状态（`merged` / `linked` / `partial` / `not-merged`）及体量（KB、最长单行，超过 20 KB 或 1,500 字软提醒）与模板占位符残留检测；
+- `AGENTS.md` 接入态（`linked` / `not-linked`）及体量（KB、最长单行，超过 20 KB 或 1,500 字软提醒）与模板占位符残留检测；
 - 生命周期脉搏（`plans/` 状态分布、超 30 天未动 `draft`/`active`、`notes/proposed/` 超 14 天滞留，以及 3 类零误报状态矛盾）；
 - `.agents/` 野生子目录、`docs/` 概况、根 `README.md` 偏大提醒与两根外 `.md` 目录轮廓。
 
@@ -232,7 +232,7 @@ git status --short                                 # 精确核对改动路径
 
 检查器归你（fork-and-own），允许本地改，但先确认 2.7 原版是否已原生解决你的需求。确需保留本地补丁时：
 
-1. **先记基线**：跑 `--health`，把「检查器：Curia 2.7，sha256 前 8 位」记进 `AGENTS.md`「本地追加」。
+1. **先记基线**：跑 `--health`，把「检查器：Curia 2.7，sha256 前 8 位」记进 `AGENTS.md`。
 2. **改在标记块里**：本地改动包进 `/* === local patch: <名字> === */` 与 `/* === end local patch === */`，块外保持上游原样。
 3. **升级不覆盖**：把新版上游改动并进标记块外，再跑 `--strict` 与 `--health` 复核；如需回归测试检查器自身，可直接从 Curia 母仓取 `test/check-docs.test.mjs` 运行。
 
@@ -249,7 +249,7 @@ git status --short                                 # 精确核对改动路径
    rmdir .claude .codex 2>/dev/null || true
    ```
 
-2. **从宿主 `AGENTS.md` 摘掉并入的 Curia 骨架节**（`通用规则`、`桥`、`结构速览`）；`## 本地追加` 及宿主原有规则保留。
+2. **从宿主 `AGENTS.md` 摘掉顶部的 `## 文档管理（Curia）` 3 行引入块**（若为旧版安装，则摘掉旧的 `通用规则`/`桥`/`结构速览` 节）；宿主原有规则全部保留。
 
 3. **删本包的机器件**（都是可再生的）：
 

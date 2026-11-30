@@ -37,7 +37,7 @@ test('载荷自身 template/ 严格自检通过且 --health 退出 0', () => {
   assert.equal(h.status, 0, h.stdout + h.stderr);
   assert.match(h.stdout, /上游载荷：10\/10 齐全/);
   assert.match(h.stdout, /CLAUDE\.md=symlink-ok/);
-  assert.match(h.stdout, /AGENTS\.md：merged/);
+  assert.match(h.stdout, /AGENTS\.md：linked/);
 });
 
 test('空集断言与根锚点缺失断言（均退出 2）', () => {
@@ -207,7 +207,7 @@ test('2.7 --health 腐烂雷达（linked 态、占位符、体积、矛盾、野
   }
 });
 
-test('init 生成器：空仓安装、重跑幂等、--print-merge 含本地追加、--diff 上游/项目二分', () => {
+test('init 生成器：空仓安装、重跑幂等、--print-merge 极简 3 行引入块、--diff 上游/项目二分', () => {
   const dir = mkTmp('curia-init-');
   try {
     const r1 = runNode(INIT, ['--dir', dir], REPO_ROOT);
@@ -219,13 +219,15 @@ test('init 生成器：空仓安装、重跑幂等、--print-merge 含本地追�
     assert.equal(r2.status, 0, r2.stdout + r2.stderr);
     assert.match(r2.stdout, /新建 0、已一致 \d+、保留 0/);
 
-    // --print-merge 含 本地追加
+    // --print-merge 只输出 3 行极简引入块（不占宿主 AGENTS.md 版面）
     const pm = runNode(INIT, ['--print-merge'], REPO_ROOT);
     assert.equal(pm.status, 0);
-    assert.match(pm.stdout, /## 通用规则/);
-    assert.match(pm.stdout, /## 本地追加/);
-    assert.match(pm.stdout, /## 桥/);
-    assert.match(pm.stdout, /## 结构速览/);
+    assert.match(pm.stdout, /## 文档管理（Curia）/);
+    assert.match(pm.stdout, /\.agents\/README\.md/);
+    assert.match(pm.stdout, /write-doc/);
+    assert.match(pm.stdout, /write-note/);
+    assert.doesNotMatch(pm.stdout, /## 结构速览/);
+    assert.doesNotMatch(pm.stdout, /## 桥/);
 
     // 修改项目自管件 AGENTS.md 与上游件 .agents/README.md 后跑 --diff
     writeFileSync(join(dir, 'AGENTS.md'), '# custom\n');

@@ -12,7 +12,22 @@ Curia 2.7 回答一个问题：一个项目怎么管理自己的文档，才能�
 
 它由单仓拦截台账与多仓长期实证收敛而来（口径见「适用边界」）：保留持续拦截真实错误的机械子集（头块与生命周期、家与命名、链接），不做从未触发的治理面（断言、Run、受保护交付、注册表、台账、自证矩阵）。被采用项目的根 `AGENTS.md` 引用本规范，约束其文档树。
 
-2.7 是一次基于多仓实证的「瘦身 + 提敏 + 减税」收口：移除了高噪音启发式 `--suggest-standards`、随载荷分发的 `--selftest`（迁回母仓测试套件）与组 1 节级双戳门禁；修复了取代链误杀 `done` 终点、跨仓爬升链接假绿、monorepo 外层错跑子包脚本与总规格错指子目录 `README.md` 四处真缺陷；把 `--health` 升级为只读腐烂雷达（`AGENTS.md` 体积与占位符、零误报状态矛盾、野生目录与影子目录）并新增只读入链查询 `--links-to <文件>`；确立「上游规范件 vs 项目自管件」硬分界与「原地翻态优先于物理归档」。
+2.7 是一次基于多仓实证的「瘦身 + 提敏 + 减税」收口：移除了高噪音启发式 `--suggest-standards`、随载荷分发的 `--selftest`（迁回母仓测试套件）与组 1 节级双戳门禁；修复了取代链误杀 `done` 终点、跨仓爬升链接假绿、monorepo 外层错跑子包脚本与总规格错指子目录 `README.md` 四处真缺陷；把 `--health` 升级为只读腐烂雷达（`AGENTS.md` 体积与占位符、零误报状态矛盾、野生目录与影子目录）并新增只读入链查询 `--links-to <文件>`；确立「上游规范件 vs 项目自管件」硬分界、「原地翻态优先于物理归档」，并将宿主 `AGENTS.md` 内的 Curia 接入段压减为开头 3 行引入块（约 150 汉字），不再占据宿主 `AGENTS.md` 版面。
+
+### 入口、三条桥与目录速览
+
+宿主根 `AGENTS.md` 完全归项目自管——Curia 只在开头占一个 3 行引入块（通过 `init --print-merge` 获取），把「规范入口、定家、写文档/记笔记技能、读前看状态、自检命令」放进热路径，其余全部细则归本文件单一真源。
+
+三条桥符号链接（`CLAUDE.md` → `AGENTS.md`、`.claude/skills` → `../.agents/skills`、`.codex/skills` → `../.agents/skills`）让不同 CLI 读到同一份规则与技能；桥缺失时（被占用的路径先备份移开）重建命令为：
+
+```bash
+mkdir -p .claude .codex
+ln -s AGENTS.md CLAUDE.md
+ln -s ../.agents/skills .claude/skills
+ln -s ../.agents/skills .codex/skills
+```
+
+目录布局：`.agents/` 下分 `plans/`（没做的）、`research/`（做完的）、`notes/`（为什么）、`skills/`（Agent 技能）、`archive/`（可选冷归档）与 `tools/check-docs.mjs`；根 `docs/` 放外部事实、独立运维手册、现行标准与知识。
 
 ## 范围
 
@@ -346,7 +361,7 @@ node .agents/tools/check-docs.mjs --links-to <文件>        # 链接图：列�
 
 **只读诊断与辅助（2.7 收口）。** `--health` 与 `--links-to <文件>` 不改变默认扫描面、不参与 3 组门禁、不受 `--strict` 影响、绝不写任何文件，正常一律退出 0。
 
-- `--health`：打印工作区身份、规范头、检查器版本/sha256/行数、上游规范件齐全度（10 项，不含项目自管件）、三条桥状态、`AGENTS.md` 状态（`merged` / `linked` / `partial` / `not-merged`）及体量（KB 与最长单行，超过 20 KB 或单行超过 1,500 字给出软提醒）、模板占位符残留检测（`<你的项目>` 与 `.agents/GLOSSARY.md` 占位术语）、生命周期脉搏（`plans/` 各状态计数、超 30 天未动 `draft`/`active`、`notes/proposed/` 超 14 天滞留，以及 3 类零误报矛盾：`draft` 含 `[x]`、`active` 全勾选、首段自述已被取代却未翻 `superseded`）、`.agents/` 野生子目录、`docs/` 概况、根 `README.md` 偏大提醒与两根外 `.md` 目录轮廓。
+- `--health`：打印工作区身份、规范头、检查器版本/sha256/行数、上游规范件齐全度（10 项，不含项目自管件）、三条桥状态、`AGENTS.md` 接入态（`linked` / `not-linked`）及体量（KB 与最长单行，超过 20 KB 或单行超过 1,500 字给出软提醒）、模板占位符残留检测（`<你的项目>` 与 `.agents/GLOSSARY.md` 占位术语）、生命周期脉搏（`plans/` 各状态计数、超 30 天未动 `draft`/`active`、`notes/proposed/` 超 14 天滞留，以及 3 类零误报矛盾：`draft` 含 `[x]`、`active` 全勾选、首段自述已被取代却未翻 `superseded`）、`.agents/` 野生子目录、`docs/` 概况、根 `README.md` 偏大提醒与两根外 `.md` 目录轮廓。
 - `--links-to <文件>`：复用组 3 链接解析器，打印全扫描面（含根 `README.md`）内指向该文件的全部入链（`文件:行号`）与该文件自身的相对出链，用于取代改链与可选归档前摸底。
 
 **编码预检 + 3 组检查（报告组号 0 至 3）。**

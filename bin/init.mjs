@@ -62,7 +62,7 @@ function usage() {
 
   --dir <path>    生成目标目录（默认当前工作目录）
   --defaults      兼容保留：init 无提问，等价默认行为
-  --print-merge   只打印「并入宿主既有 AGENTS.md 的骨架节（含本地追加）」原文，不做任何写操作
+  --print-merge   只打印「粘贴到宿主 AGENTS.md 开头的 3 行 Curia 引入块（约 150 字）」，不做任何写操作
   --diff          只比对目标仓与本版本的载荷差异（区分上游规范件与项目自管件），不做任何写操作
   -h, --help      显示本帮助
 
@@ -372,13 +372,13 @@ function run(opts) {
   console.log('下一步：');
   let step = 1;
 
-  // (a) 宿主已有 AGENTS.md：规则集没进去，这是最常见也最容易「装了一半」的形态
+  // (a) 宿主已有 AGENTS.md：只需在开头粘贴 3 行引入块，不占宿主版面
   if (hostAgentsConflict) {
-    console.log(`  ${step++}. **宿主的 AGENTS.md 被保留了，Curia 通用规则没有装上**——这是「装了一半」的主要来源，必须手工并入，不要跳过：`);
-    console.log(`       - 取原文：\`${pkgInit} --print-merge\`（只打印、不写盘；内容取自 template/AGENTS.md，含「本地追加」槽位）`);
-    console.log('       - 把打印出的骨架节并进宿主 AGENTS.md，项目原有规则收进「本地追加」节或保留在原位；**切勿整份覆盖**。');
-    console.log('       - 核对：在宿主 AGENTS.md 里搜「一事实一归属」或 `.agents/README.md`——搜不到就是没装上。');
-    console.log('       - 并入后重跑 init 仍会列出「AGENTS.md 已存在且内容不同」，属预期，不是没生效。');
+    console.log(`  ${step++}. **宿主的 AGENTS.md 被保留了，尚未引入 Curia 入口**——只需在开头粘贴 3 行引入块（约 150 字），绝不占宿主版面：`);
+    console.log(`       - 取引入块：\`${pkgInit} --print-merge\`（只打印、不写盘；内容取自 template/AGENTS.md）`);
+    console.log('       - 把这 3 行贴到宿主 AGENTS.md 顶部即可，宿主原有全部规则原样不动；**切勿整份覆盖**。');
+    console.log('       - 核对：在宿主 AGENTS.md 里搜 `.agents/README.md`——搜不到就是没接上。');
+    console.log('       - 贴入后重跑 init 仍会列出「AGENTS.md 已存在且内容不同」，属预期，不是没生效。');
   }
 
   // (b) 宿主已有真 CLAUDE.md：桥接不上
@@ -398,7 +398,7 @@ function run(opts) {
     }
   }
   if (!hostAgentsConflict && !hostClaudeConflict && !bridgesMissing.length) {
-    console.log(`  ${step++}. 读 \`.agents/README.md\`（规范全文）与 \`AGENTS.md\`，把 AGENTS.md 里的项目名占位换成本项目的名字。`);
+    console.log(`  ${step++}. 读 \`.agents/README.md\`（规范全文），在 \`AGENTS.md\` 的「## 项目规则」下补充本项目自己的开发约定。`);
   }
   console.log(`  ${step++}. 装完必须核一遍（三项都要过）：`);
   console.log('       - 退出码 `0` 且汇总行「未接上 0」——判据是这两项，不是「新建 N」这种数字；');
@@ -410,23 +410,19 @@ function run(opts) {
   console.log('  之后一切修改都是你的（fork-and-own）：本工具只有 init，没有 upgrade / check 驻留子命令；升级流程见 ADOPTION.md。');
 }
 
-/** 打印「并入宿主既有 AGENTS.md 的骨架节（含本地追加）」原文：运行时从 template/AGENTS.md 截取，不在 init 里存第二份。 */
+/** 打印「粘贴到宿主既有 AGENTS.md 开头的 3 行 Curia 引入块」原文：运行时从 template/AGENTS.md 截取，不在 init 里存第二份。 */
 function printMerge() {
   const src = readFileSync(join(TEMPLATE_DIR, 'AGENTS.md'), 'utf8').replace(/\r\n?/g, '\n');
-  const want = ['## 通用规则', '## 本地追加', '## 桥', '## 结构速览'];
-  const idx = want.map((h) => src.indexOf(h));
-  const missing = want.filter((h, i) => idx[i] === -1);
-  if (missing.length) die(`模板 AGENTS.md 缺少小节：${missing.join('、')}——包可能不完整，先核对 template/AGENTS.md`);
-  const blocks = want.map((h, i) => {
-    const from = idx[i];
-    const nextIdx = want.map((x, j) => idx[j]).filter((v) => v > from).sort((a, b) => a - b)[0];
-    return src.slice(from, nextIdx === undefined ? src.length : nextIdx).trimEnd();
-  });
-  console.log('# 以下骨架节并入宿主既有 AGENTS.md（切勿整份覆盖；顺序按 `通用规则` → `本地追加` → `桥` → `结构速览`，\n# 项目原有红线与规则收进「本地追加」节或保留在原位）；原文取自 template/AGENTS.md。');
+  const startHeading = '## 文档管理（Curia）';
+  const from = src.indexOf(startHeading);
+  if (from === -1) die(`模板 AGENTS.md 缺少小节：${startHeading}——包可能不完整，先核对 template/AGENTS.md`);
+  const nextH2 = src.indexOf('\n## ', from + startHeading.length);
+  const block = src.slice(from, nextH2 === -1 ? src.length : nextH2).trimEnd();
+  console.log('# 将以下 3 行引入块粘贴到宿主 AGENTS.md 顶部即可（约 150 汉字，不占宿主版面；切勿整份覆盖宿主 AGENTS.md）：');
   console.log('');
-  console.log(blocks.join('\n\n'));
+  console.log(block);
   console.log('');
-  console.log('# 并入后核对：把「结构速览」里的 `<你的项目>` 换成真实项目名，并跑 `node .agents/tools/check-docs.mjs --health` 确认无占位符残留。');
+  console.log('# 贴入后跑 `node .agents/tools/check-docs.mjs --health`，确认 AGENTS.md 状态为 linked。');
 }
 
 /** 升级用：只读比对目标仓与本版本的载荷差异（区分上游规范件与项目自管件），不做任何写操作。 */
